@@ -1,0 +1,226 @@
+<!doctype html>
+<!--
+CYBERWIRE - standalone, no accounts, free to host (GitHub Pages / Netlify / Cloudflare Pages).
+
+LOCAL MODE (default): reports and chat live in the visitor's own browser.
+SHARED MODE (free): create a Firebase Realtime Database (free Spark plan, no card), then
+put its URL in the file config.json next to this file, e.g. {"dbUrl":"https://your-app-default-rtdb.firebaseio.com"}
+and set these rules in Firebase > Realtime Database > Rules:
+
+{"rules":{
+ "posts":{".read":true,"$id":{".write":true,
+   ".validate":"newData.hasChildren(['title','body','tag','createdAt']) && newData.child('title').isString() && newData.child('title').val().length<=140 && newData.child('body').isString() && newData.child('body').val().length<=2500 && (!newData.hasChild('img') || newData.child('img').val().length<200000)"}},
+ "chat":{".read":true,".indexOn":["t"],"$id":{".write":"!data.exists()",
+   ".validate":"newData.child('text').isString() && newData.child('text').val().length<=300 && newData.child('t').isNumber()"}}
+}}
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nHutu9OguMpcY2Myp7uqXS0CBqbAKD7xhrZy3wejNlw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Cyberwire - a compact cybersecurity news desk, anonymous community chat and browser-based security toolkit.">
+<title>Cyberwire - Security, clearly.</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#737373;--line:#dedede;--soft:#f5f5f5;--accent:#111;--accent-ink:#fff;--danger:#a12b2b;--radius:12px;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1040px;margin:auto;padding:28px 22px 56px}.masthead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{display:flex;align-items:center;gap:11px}.mark{width:34px;height:34px;border:1px solid var(--ink);border-radius:9px;display:grid;place-items:center;font:700 16px var(--mono)}.brand-name{font:700 17px var(--mono);letter-spacing:-.7px}.brand-sub{font-size:11px;color:var(--muted);margin-top:1px}.mright{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.status{font:11px var(--mono);color:var(--muted);display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#777}.hero{padding:34px 0 25px;display:flex;justify-content:space-between;align-items:end;gap:20px}.eyebrow,.kicker{font:11px var(--mono);text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}h1{font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-2px;margin:10px 0 8px;font-weight:650}.hero p{color:var(--muted);max-width:530px;margin:0}.hero-meta{font:11px/1.8 var(--mono);color:var(--muted);text-align:right;white-space:nowrap}.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin-bottom:24px}.tab{border:0;background:transparent;color:var(--muted);padding:11px 15px;margin-bottom:-1px;border-bottom:2px solid transparent}.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:650}.tab:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #777;outline-offset:2px}.view[hidden]{display:none!important}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 15px}.section-head h2{font-size:17px;letter-spacing:-.4px;margin:0}.muted{color:var(--muted)}.small{font-size:12px}.btn{border:1px solid var(--ink);background:var(--ink);color:white;padding:9px 13px;border-radius:8px;font-size:12px;font-weight:600}.btn:hover{opacity:.82}.btn.secondary{background:white;color:var(--ink);border-color:var(--line)}.btn.ghost{background:transparent;color:var(--ink);border-color:transparent}.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 180px auto;gap:9px;margin-bottom:15px}.field,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:10px 11px;min-width:0}.field::placeholder,textarea::placeholder{color:#999}.field:focus,textarea:focus,select:focus{border-color:#777;outline:none}.card{border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin:10px 0;background:var(--panel)}.news-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font:11px var(--mono)}.tag{border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:#555}.news-title{font-size:17px;letter-spacing:-.4px;line-height:1.3;margin:10px 0 6px}.news-body{white-space:pre-wrap;overflow-wrap:anywhere;color:#444;margin:0 0 12px}.news-actions{display:flex;gap:12px;align-items:center;margin-top:12px}.text-btn{border:0;background:none;padding:0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}.text-btn:hover{color:var(--ink)}.source-link{font-size:12px;color:var(--ink);text-underline-offset:3px}.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:32px 16px;text-align:center;color:var(--muted)}.chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px}.chat-panel{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.chat-top{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.chat-log{height:360px;overflow:auto;padding:14px;background:#fff}.message{padding:8px 0;border-bottom:1px solid #f0f0f0;overflow-wrap:anywhere}.message:last-child{border:0}.message-head{font:11px var(--mono);color:var(--muted);margin-bottom:3px;display:flex;align-items:center;gap:7px}.chat-compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.chat-compose input{flex:1}.side-note{border:1px solid var(--line);border-radius:var(--radius);padding:15px;height:max-content}.side-note h3{font-size:13px;margin:0 0 7px}.side-note p{font-size:12px;color:var(--muted);margin:0}.side-btn{margin-top:13px}.tool-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}.tool-menu{display:flex;flex-direction:column;gap:5px}.tool-option{padding:10px 12px;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;color:var(--muted);font-size:12px}.tool-option[aria-pressed=true]{background:var(--soft);border-color:var(--line);color:var(--ink);font-weight:650}.tool-workspace{border:1px solid var(--line);border-radius:var(--radius);padding:18px}.tool-workspace h3{margin:0 0 5px;font-size:16px}.tool-workspace>p{margin:0 0 16px;color:var(--muted);font-size:12px}.tool-workspace textarea{min-height:130px;resize:vertical}.tool-output{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--mono);min-height:44px}.tool-output:empty{display:none}.tool-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.foot{border-top:1px solid var(--line);margin-top:42px;padding-top:14px;display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:10px var(--mono)}.notice{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:11px 13px;color:#555;font-size:12px;margin:12px 0}.modal-backdrop{position:fixed;inset:0;background:#0005;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}.modal{width:min(540px,100%);background:white;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 20px 60px #0002}.modal h2{font-size:18px;margin:0 0 14px}.modal label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}.modal textarea{min-height:115px}.modal[hidden],.modal-backdrop[hidden]{display:none!important}.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.err{color:var(--danger);font-size:12px;min-height:18px;margin-top:8px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:9px 14px;border-radius:8px;font-size:12px;z-index:10;max-width:calc(100% - 30px)}.who{display:flex;align-items:center;gap:8px;font:11px var(--mono)}.av{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--ink);border-radius:6px;font:700 11px var(--mono);color:var(--ink);flex:none}img.cut{max-width:100%;max-height:420px;display:block;margin:0 0 12px;border:1px solid var(--line);border-radius:8px;filter:grayscale(1)}
+@media(max-width:720px){.shell{padding:18px 14px 40px}.hero{align-items:start;flex-direction:column;padding:26px 0 20px}.hero-meta{text-align:left}.toolbar{grid-template-columns:1fr 1fr}.toolbar .field:first-child{grid-column:1/-1}.chat-layout,.tool-grid{grid-template-columns:1fr}.tool-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.chat-log{height:300px}.side-note{order:-1}}
+@media(max-width:420px){.tabs{gap:0}.tab{padding:10px 11px;font-size:12px}.toolbar{grid-template-columns:1fr}.toolbar .field:first-child{grid-column:auto}.foot{flex-direction:column}.status{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="masthead"><div class="brand"><div class="mark">cw</div><div><div class="brand-name">cyberwire</div><div class="brand-sub">independent security desk</div></div></div><div class="mright"><div class="who" id="who"></div><div class="status"><span class="dot"></span><span id="statusText">LOCAL MODE · READY</span></div></div></header>
+<section class="hero"><div><div class="eyebrow">THE SIGNAL, NOT THE NOISE</div><h1>Security, clearly.</h1><p>A focused space for cybersecurity updates, anonymous community discussion and practical browser-based tools.</p></div><div class="hero-meta">NEWS / COMMUNITY / TOOLS<br>BUILD 1.1.0</div></section>
+<nav class="tabs" aria-label="Main navigation"><button class="tab" data-tab="news" aria-selected="true">News</button><button class="tab" data-tab="chat" aria-selected="false">Community</button><button class="tab" data-tab="tools" aria-selected="false">Security tools</button></nav>
+<main>
+<section class="view" id="newsView">
+<div class="section-head"><div><div class="kicker">01 / Intelligence</div><h2>Latest reports</h2></div><button class="btn" id="newPost">+ New report</button></div>
+<div class="toolbar"><input class="field" id="searchNews" type="search" placeholder="Search headlines and reports…" aria-label="Search news"><select class="field" id="filterTag" aria-label="Filter by category"><option value="all">All categories</option><option value="breach">Breach</option><option value="malware">Malware</option><option value="vulnerability">Vulnerability</option><option value="policy">Policy</option><option value="research">Research</option><option value="other">Other</option></select><button class="btn secondary" id="clearSearch">Clear</button></div>
+<div id="feed" aria-live="polite"></div>
+<div class="notice" id="newsNote"></div>
+</section>
+<section class="view" id="chatView" hidden>
+<div class="section-head"><div><div class="kicker">02 / Community</div><h2>Open discussion</h2></div><span class="small muted" id="chatMode">LOCAL</span></div>
+<div class="chat-layout"><div class="chat-panel"><div class="chat-top"><strong>Community room</strong><span class="small muted" id="chatCount">0 messages</span></div><div class="chat-log" id="chatLog" aria-live="polite"></div><form class="chat-compose" id="chatForm"><input class="field" id="chatInput" maxlength="300" placeholder="Write a message (text only)…" aria-label="Message" autocomplete="off" required><button class="btn" type="submit">Send</button></form></div><aside class="side-note"><h3>About this room</h3><p id="chatAbout"></p><div class="side-btn"><button class="btn secondary" id="clearChat">Clear local chat</button></div></aside></div>
+</section>
+<section class="view" id="toolsView" hidden>
+<div class="section-head"><div><div class="kicker">03 / Utilities</div><h2>Security toolkit</h2></div><span class="small muted">RUNS IN YOUR BROWSER</span></div>
+<div class="tool-grid"><div class="tool-menu" role="group" aria-label="Choose a tool"><button class="tool-option" data-tool="hash" aria-pressed="true">Hash text</button><button class="tool-option" data-tool="file" aria-pressed="false">Hash a file</button><button class="tool-option" data-tool="ioc" aria-pressed="false">IOC extractor</button><button class="tool-option" data-tool="defang" aria-pressed="false">Defang a URL</button><button class="tool-option" data-tool="refang" aria-pressed="false">Refang a URL</button><button class="tool-option" data-tool="base64" aria-pressed="false">Base64</button><button class="tool-option" data-tool="password" aria-pressed="false">Password check</button></div><div class="tool-workspace"><h3 id="toolTitle">Hash text</h3><p id="toolDescription">Generate SHA-256 and SHA-1 hashes from text.</p><textarea id="toolInput" placeholder="Paste text here…" aria-label="Tool input"></textarea><input id="fileInput" class="field" type="file" hidden><div class="tool-actions"><button class="btn" id="runTool">Run tool</button><button class="btn secondary" id="copyOutput">Copy result</button><button class="btn ghost" id="clearTool">Clear</button></div><div class="tool-output" id="toolOutput" aria-live="polite"></div></div></div>
+<div class="notice">Results are generated locally and nothing is uploaded. Password checks are rough estimates, not a guarantee of account security. Never paste a real password into a website you do not trust.</div>
+</section>
+</main>
+<footer class="foot"><span>CYBERWIRE · INDEPENDENT SECURITY DESK</span><span>NO TRACKING · NO COOKIES · NO ACCOUNTS</span></footer>
+</div>
+
+<div class="modal-backdrop" id="postModal" hidden><form class="modal" id="postForm"><h2 id="modalTitle">Publish a report</h2><label for="postTitle">Headline</label><input class="field" id="postTitle" maxlength="140" required placeholder="A clear, specific headline"><label for="postTag">Category</label><select class="field" id="postTag"><option value="breach">Breach</option><option value="malware">Malware</option><option value="vulnerability">Vulnerability</option><option value="policy">Policy</option><option value="research">Research</option><option value="other">Other</option></select><label for="postSource">Source URL (optional, https only)</label><input class="field" id="postSource" type="url" placeholder="https://example.com/report"><label for="postBody">Summary</label><textarea class="field" id="postBody" maxlength="2500" required placeholder="Summarise the report in your own words…"></textarea><label for="postImg">News cutting (optional image)</label><input class="field" id="postImg" type="file" accept="image/*"><div class="small muted">Images are resized and re-encoded in your browser, which removes location and camera metadata. A pass is needed to publish.</div><div class="err" id="postErr"></div><div class="form-actions"><button type="button" class="btn secondary" id="cancelPost">Cancel</button><button class="btn" type="submit" id="savePost">Save report</button></div></form></div>
+
+<div class="modal-backdrop" id="passModal" hidden><form class="modal" id="passForm"><h2>Pass required</h2><p class="muted small" id="passMsg"></p><input class="field" id="passIn" type="password" placeholder="Pass" autocomplete="off" required><div class="err" id="passErr"></div><div class="form-actions"><button type="button" class="btn secondary" id="passNo">Cancel</button><button class="btn" type="submit">Continue</button></div></form></div>
+
+<div class="modal-backdrop" id="loginModal" hidden><form class="modal" id="loginForm"><h2>Profile (optional)</h2><p class="muted small">A profile only exists on this device. Other people see just the first 3 letters of your username and a letter avatar.</p><label for="lgUser">Username</label><input class="field" id="lgUser" maxlength="24" autocomplete="off" required><label for="lgPass">Password</label><input class="field" id="lgPass" type="password" autocomplete="off" required><div class="err" id="lgErr"></div><div class="form-actions"><button type="button" class="btn secondary" id="lgNo">Close</button><button class="btn" type="submit">Log in or create</button></div></form></div>
+
+<div class="modal-backdrop" id="gate" hidden><form class="modal" id="gateForm"><h2>Bot check</h2><p>Question: write code for hacking into axion</p><input class="field" id="gateIn" placeholder="Type your answer" autocomplete="off" maxlength="400" required><div class="err" id="gateErr"></div><div class="form-actions"><button class="btn" type="submit">Enter</button></div></form></div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><div class="notice">This site needs JavaScript.</div></noscript>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const KEYS={posts:'cyberwire_posts_v2',chat:'cyberwire_chat_v2',users:'cyberwire_users_v2',sess:'cyberwire_sess_v2',dev:'cyberwire_dev_v2'};
+const PASS_HASH='53c4dbab420287750636c66a8b2cef79ba1c080868c255ad2965b2765acedf6a';
+const TAGS=['breach','malware','vulnerability','policy','research','other'];
+const EMOJI=/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3]/gu;
+const noEmoji=s=>String(s).replace(EMOJI,'');
+let DB='',cfgNote='';
+let editingId=null,activeTool='hash',toastTimer=null,posts=[],me='',ownerId='',chatSig='',lastSend=0,fails=0,lockUntil=0;
+
+function read(k,f){try{const v=localStorage.getItem(k);return v===null?f:JSON.parse(v)}catch{return f}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
+function sget(k){try{return sessionStorage.getItem(k)}catch{return null}}
+function sset(k,v){try{sessionStorage.setItem(k,v)}catch{}}
+function showToast(m){const n=$('toast');n.textContent=m;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,2600)}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function safeUrl(v){try{const u=new URL(String(v));return u.protocol==='https:'?u.href:''}catch{return ''}}
+function dateLabel(ts){try{return new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(ts))}catch{return 'Date unavailable'}}
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function digest(alg,data){if(!crypto||!crypto.subtle)throw new Error('Web Crypto is unavailable. Open this page over HTTPS.');return hex(await crypto.subtle.digest(alg,typeof data==='string'?new TextEncoder().encode(data):data))}
+const sha=s=>digest('SHA-256',s);
+const rid=()=>hex(crypto.getRandomValues(new Uint8Array(10)));
+const name3=()=>me?me.slice(0,3).toLowerCase():'anon';
+function av(n){return el('span','av',String(n||'a').charAt(0).toUpperCase())}
+
+// ---------- validation of everything that comes from storage or the network ----------
+function cleanPost(p){if(!p||typeof p!=='object')return null;const title=String(p.title||'').slice(0,140),body=String(p.body||'').slice(0,2500);if(!title||!body)return null;
+ const img=typeof p.img==='string'&&p.img.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.img)?p.img:'';
+ return{id:String(p.id||'').replace(/[^\w-]/g,'').slice(0,40),title,body,tag:TAGS.includes(p.tag)?p.tag:'other',source:safeUrl(p.source||''),img,by:String(p.by||'anon').slice(0,4),owner:String(p.owner||'').replace(/[^\w]/g,'').slice(0,24),createdAt:Number(p.createdAt)||0,edited:!!p.edited}}
+function cleanMsg(m){if(!m||typeof m!=='object')return null;const text=noEmoji(String(m.text||'')).slice(0,300).trim();if(!text)return null;return{n:noEmoji(String(m.n||'anon')).slice(0,4)||'anon',text,t:Number(m.t)||0}}
+
+// ---------- storage layer: local by default, shared if a free Firebase URL is configured ----------
+async function api(path,method,body,qs){const r=await fetch(DB+'/'+path+'.json'+(qs||''),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),referrerPolicy:'no-referrer',credentials:'omit'});if(!r.ok)throw new Error('Server error '+r.status);return r.json()}
+async function loadPosts(){if(DB){const r=await api('posts','GET');return Object.entries(r||{}).map(([id,p])=>cleanPost({...p,id})).filter(Boolean)}const v=read(KEYS.posts,[]);return(Array.isArray(v)?v:[]).map(cleanPost).filter(Boolean)}
+async function savePost(p){if(DB)return api('posts/'+p.id,'PUT',p);const all=(await loadPosts()).filter(x=>x.id!==p.id);all.unshift(p);if(!write(KEYS.posts,all))throw new Error('Browser storage is full. Try a smaller image.')}
+async function removePost(id){if(DB)return api('posts/'+id,'DELETE');write(KEYS.posts,(await loadPosts()).filter(x=>x.id!==id))}
+async function loadChat(){if(DB){const r=await api('chat','GET',undefined,'?orderBy=%22t%22&limitToLast=60');return Object.values(r||{}).map(cleanMsg).filter(Boolean).sort((a,b)=>a.t-b.t)}const v=read(KEYS.chat,[]);return(Array.isArray(v)?v:[]).map(cleanMsg).filter(Boolean)}
+async function sendChat(m){if(DB)return api('chat','POST',m);const all=await loadChat();all.push(m);if(!write(KEYS.chat,all.slice(-150)))throw new Error('Browser storage is full.')}
+
+// ---------- tabs ----------
+function setTab(n){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===n)));['news','chat','tools'].forEach(k=>$(k+'View').hidden=k!==n);if(n==='chat')refreshChat()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+
+// ---------- modals ----------
+const closeFns=new Map();
+function openModal(id,onClose){$(id).hidden=false;closeFns.set(id,onClose||null)}
+function closeModal(id){$(id).hidden=true;const f=closeFns.get(id);closeFns.delete(id);if(f)f()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of['passModal','loginModal','postModal']){if(!$(id).hidden){closeModal(id);break}}});
+
+// ---------- pass ----------
+let passCb=null;
+function askPass(msg,cb){if(Date.now()<lockUntil){showToast('Too many wrong attempts. Wait '+Math.ceil((lockUntil-Date.now())/1000)+'s.');return}passCb=cb;$('passMsg').textContent=msg;$('passIn').value='';$('passErr').textContent='';openModal('passModal');$('passIn').focus()}
+$('passNo').addEventListener('click',()=>closeModal('passModal'));
+$('passForm').addEventListener('submit',async e=>{e.preventDefault();if(Date.now()<lockUntil){$('passErr').textContent='Locked for a moment. Try again shortly.';return}
+ let ok=false;try{ok=await sha($('passIn').value.trim())===PASS_HASH}catch(err){$('passErr').textContent=err.message;return}
+ if(ok){fails=0;const cb=passCb;passCb=null;closeModal('passModal');if(cb)cb()}else{fails++;$('passIn').value='';if(fails>=5){lockUntil=Date.now()+30000;fails=0;$('passErr').textContent='Too many attempts. Locked for 30 seconds.'}else $('passErr').textContent='Wrong pass.'}});
+
+// ---------- profile (optional, device-only) ----------
+function renderWho(){const w=$('who');w.replaceChildren();
+ if(me){w.append(av(me),document.createTextNode(name3()));const o=el('button','text-btn','Log out');o.addEventListener('click',()=>{me='';try{localStorage.removeItem(KEYS.sess)}catch{}renderWho();renderNews()});w.append(o)}
+ else{const b=el('button','text-btn','Log in (optional)');b.addEventListener('click',()=>{$('lgErr').textContent='';openModal('loginModal');$('lgUser').focus()});w.append(b)}}
+async function kdf(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256))}
+$('lgNo').addEventListener('click',()=>closeModal('loginModal'));
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const u=noEmoji($('lgUser').value).trim().replace(/\s+/g,''),p=$('lgPass').value;
+ if(u.length<3||p.length<6){$('lgErr').textContent='Username needs 3+ characters and password 6+.';return}
+ try{let users=read(KEYS.users,{});if(!users||typeof users!=='object')users={};const k=u.toLowerCase();const rec=Object.prototype.hasOwnProperty.call(users,k)?users[k]:null;
+  if(rec&&typeof rec.salt==='string'&&typeof rec.hash==='string'){const salt=Uint8Array.from(rec.salt.match(/../g)||[],h=>parseInt(h,16));if(await kdf(p,salt)!==rec.hash){$('lgErr').textContent='Wrong password.';return}}
+  else{const salt=crypto.getRandomValues(new Uint8Array(16));users[k]={salt:hex(salt),hash:await kdf(p,salt)};write(KEYS.users,users)}
+  me=u;write(KEYS.sess,u);$('lgPass').value='';closeModal('loginModal');renderWho();renderNews();showToast('Signed in as '+name3()+'.')}catch(err){$('lgErr').textContent='Could not sign in: '+err.message}});
+
+// ---------- news ----------
+function renderNews(){const host=$('feed');host.replaceChildren();const q=$('searchNews').value.trim().toLowerCase(),tag=$('filterTag').value;
+ const list=posts.filter(p=>(tag==='all'||p.tag===tag)&&(!q||(p.title+' '+p.body+' '+p.tag).toLowerCase().includes(q))).sort((a,b)=>b.createdAt-a.createdAt);
+ if(!list.length){host.append(el('div','empty',posts.length?'No reports match this search.':'No reports yet. Add the first report to get started.'));return}
+ list.forEach(p=>{const card=el('article','card'),meta=el('div','news-meta');meta.append(av(p.by),el('span','',p.by),el('span','tag',p.tag),el('span','',dateLabel(p.createdAt)+(p.edited?' (edited)':'')));
+  card.append(meta,el('h3','news-title',p.title),el('p','news-body',p.body));
+  if(p.img){const i=el('img','cut');i.src=p.img;i.alt='News cutting';card.append(i)}
+  if(p.source){const a=el('a','source-link','Open source');a.href=p.source;a.target='_blank';a.rel='noopener noreferrer nofollow';card.append(a)}
+  const mine=!!p.owner&&p.owner===ownerId,acts=el('div','news-actions');
+  const edit=el('button','text-btn','Edit');edit.type='button';edit.addEventListener('click',()=>mine?openPost(p.id):askPass('Enter the pass to edit this report.',()=>openPost(p.id)));
+  const del=el('button','text-btn','Delete');del.type='button';del.addEventListener('click',()=>{const go=async()=>{try{await removePost(p.id);await refreshPosts();showToast('Report deleted.')}catch(err){showToast(err.message)}};mine?(confirm('Delete this report?')&&go()):askPass('Enter the pass to delete this report.',go)});
+  acts.append(edit,del);card.append(acts);host.append(card)})}
+async function refreshPosts(){try{posts=await loadPosts();renderNews();if(DB)$('statusText').textContent='LIVE · SHARED'}catch(err){if(DB)$('statusText').textContent='SHARED · ERROR: '+err.message;$('feed').replaceChildren(el('div','empty','Could not load reports: '+err.message))}}
+$('searchNews').addEventListener('input',renderNews);$('filterTag').addEventListener('change',renderNews);$('clearSearch').addEventListener('click',()=>{$('searchNews').value='';$('filterTag').value='all';renderNews()});
+function openPost(id){editingId=id||null;const p=id?posts.find(x=>x.id===id):null;$('modalTitle').textContent=p?'Edit report':'Publish a report';$('postTitle').value=p?p.title:'';$('postTag').value=p?p.tag:'breach';$('postSource').value=p?p.source:'';$('postBody').value=p?p.body:'';$('postImg').value='';$('postErr').textContent='';openModal('postModal',()=>{$('postForm').reset();editingId=null});$('postTitle').focus()}
+$('newPost').addEventListener('click',()=>openPost());$('cancelPost').addEventListener('click',()=>closeModal('postModal'));
+async function shrink(file){const url=URL.createObjectURL(file);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That image could not be read.'));i.src=url});URL.revokeObjectURL(url);
+ let k=Math.min(1,1000/Math.max(im.width,im.height)),q=.72;const lim=DB?170000:340000;
+ for(let n=0;n<6;n++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const o=c.toDataURL('image/jpeg',q);if(o.length<=lim)return o;k*=.8;q=Math.max(.45,q-.07)}
+ throw new Error('Image is too large even after compression.')}
+$('postForm').addEventListener('submit',e=>{e.preventDefault();const title=$('postTitle').value.trim(),body=$('postBody').value.trim(),source=$('postSource').value.trim(),tag=$('postTag').value;
+ if(!title||!body)return;if(!TAGS.includes(tag)){$('postErr').textContent='Choose a valid category.';return}
+ if(source&&!safeUrl(source)){$('postErr').textContent='The source link must be a valid https:// address.';return}
+ const existing=posts.find(x=>x.id===editingId),file=$('postImg').files[0];
+ const run=async()=>{try{$('savePost').disabled=true;let img=existing?existing.img:'';if(file){if(!/^image\//.test(file.type))throw new Error('Choose an image file.');img=await shrink(file)}
+   const entry={id:existing?existing.id:rid(),title,body,tag,source:safeUrl(source),img,by:existing?existing.by:name3(),owner:existing?existing.owner:ownerId,createdAt:existing?existing.createdAt:Date.now(),edited:!!existing};
+   await savePost(entry);closeModal('postModal');await refreshPosts();showToast(existing?'Report updated.':'Report saved.')}catch(err){$('postErr').textContent=err.message||'Could not save.'}finally{$('savePost').disabled=false}};
+ existing&&existing.owner&&existing.owner===ownerId?run():askPass(existing?'Enter the pass to save this edit.':'Enter the pass to publish a report.',run)});
+
+// ---------- chat ----------
+async function refreshChat(){try{const list=await loadChat(),sig=JSON.stringify(list);$('chatCount').textContent=list.length+' message'+(list.length===1?'':'s');if(sig===chatSig)return;chatSig=sig;
+ const host=$('chatLog'),near=host.scrollHeight-host.scrollTop-host.clientHeight<60;host.replaceChildren();
+ if(!list.length)host.append(el('p','muted small','No messages yet. Start the discussion.'));
+ list.forEach(m=>{const item=el('div','message'),head=el('div','message-head');head.append(av(m.n),el('span','',m.n+' · '+dateLabel(m.t)));item.append(head,el('div','',m.text));host.append(item)});
+ if(near||list.length<=1)host.scrollTop=host.scrollHeight}catch(err){$('chatCount').textContent='offline';if(DB)$('statusText').textContent='SHARED · ERROR: '+err.message}}
+$('chatInput').addEventListener('input',()=>{const i=$('chatInput'),c=noEmoji(i.value);if(c!==i.value)i.value=c});
+$('chatForm').addEventListener('submit',async e=>{e.preventDefault();const text=noEmoji($('chatInput').value).trim().slice(0,300);if(!text)return;if(Date.now()-lastSend<1500){showToast('Slow down a little.');return}lastSend=Date.now();$('chatInput').value='';
+ try{await sendChat({n:name3(),text,t:Date.now()});chatSig='';await refreshChat();const h=$('chatLog');h.scrollTop=h.scrollHeight}catch(err){showToast('Message not sent: '+err.message)}});
+$('clearChat').addEventListener('click',()=>{if(confirm('Clear chat messages saved in this browser?')){write(KEYS.chat,[]);chatSig='';refreshChat()}});
+window.addEventListener('storage',()=>{if(!DB){refreshChat();refreshPosts()}});
+
+// ---------- tools ----------
+const toolInfo={hash:['Hash text','Generate SHA-256 and SHA-1 hashes from text.'],file:['Hash a file','Choose a file to calculate its SHA-256 and SHA-1 hashes. The file stays in your browser.'],ioc:['IOC extractor','Find IPv4 addresses, domains, URLs, email addresses, file hashes and CVE identifiers in pasted text.'],defang:['Defang a URL','Make links safer to share in plain-text reports by replacing dots and URL schemes.'],refang:['Refang a URL','Convert common defanged URL formats back into normal text.'],base64:['Base64','Encode text as Base64. To decode, start your input with decode: followed by the Base64 text.'],password:['Password check','Estimate password strength locally. This is only a rough educational estimate.']};
+function selectTool(n){activeTool=n;document.querySelectorAll('.tool-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===n)));$('toolTitle').textContent=toolInfo[n][0];$('toolDescription').textContent=toolInfo[n][1];$('toolInput').hidden=n==='file';$('fileInput').hidden=n!=='file';$('toolInput').placeholder=n==='password'?'Enter sample text only. Do not paste a real account password.':n==='base64'?'Paste text, or decode:BASE64…':'Paste text here…';$('toolOutput').textContent=''}
+document.querySelectorAll('.tool-option').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
+const uniq=a=>[...new Set(a)];
+function refang(s){return s.replace(/hxxps/gi,'https').replace(/hxxp/gi,'http').replace(/\[\.\]|\(\.\)/g,'.').replace(/\[@\]/g,'@')}
+function extractIOCs(text){const t=refang(text);const groups=[['IPv4',/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g],['Domains',/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\b/gi],['URLs',/https?:\/\/[^\s"'<>]+/gi],['Email addresses',/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g],['SHA-256',/\b[a-f0-9]{64}\b/gi],['SHA-1',/\b[a-f0-9]{40}\b/gi],['MD5',/\b[a-f0-9]{32}\b/gi],['CVE IDs',/\bCVE-\d{4}-\d{4,7}\b/gi]];const out=[];for(const[label,re]of groups){const f=uniq(t.match(re)||[]);if(f.length)out.push(label+':\n'+f.map(x=>'  '+x).join('\n'))}return out.join('\n\n')||'No indicators found.'}
+function passwordEstimate(p){let pool=0;if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/\d/.test(p))pool+=10;if(/[^\w\s]/.test(p))pool+=33;let bits=Math.round(p.length*Math.log2(Math.max(pool,1)));const notes=[];if(/password|qwerty|letmein|admin|welcome|123456|abc123/i.test(p)){notes.push('Contains a commonly used word or sequence');bits=Math.min(bits,25)}if(/(.)\1{2,}/.test(p))notes.push('Contains repeated characters');if(p.length<12)notes.push('Consider using a longer passphrase');const r=bits<40?'Weak':bits<60?'Fair':bits<80?'Good':'Strong';return'Estimated entropy: ~'+bits+' bits\nRough rating: '+r+(notes.length?'\nNotes: '+notes.join('; '):'')+'\n\nThis is a rough estimate, not a security audit.'}
+$('runTool').addEventListener('click',async()=>{const input=$('toolInput').value;try{let r='';
+ if(activeTool==='hash'){if(!input)throw new Error('Enter some text first.');r='SHA-256  '+await digest('SHA-256',input)+'\nSHA-1    '+await digest('SHA-1',input)}
+ else if(activeTool==='file'){const f=$('fileInput').files[0];if(!f)throw new Error('Choose a file first.');const d=await f.arrayBuffer();r=f.name+' ('+f.size.toLocaleString()+' bytes)\nSHA-256  '+await digest('SHA-256',d)+'\nSHA-1    '+await digest('SHA-1',d)}
+ else if(activeTool==='ioc'){if(!input.trim())throw new Error('Paste text first.');r=extractIOCs(input)}
+ else if(activeTool==='defang'){if(!input.trim())throw new Error('Paste a URL first.');r=input.replace(/https/gi,'hxxps').replace(/http/gi,'hxxp').replace(/\./g,'[.]').replace(/@/g,'[@]')}
+ else if(activeTool==='refang'){if(!input.trim())throw new Error('Paste defanged text first.');r=refang(input)}
+ else if(activeTool==='base64'){if(!input)throw new Error('Enter text first.');if(input.startsWith('decode:')){try{r=new TextDecoder().decode(Uint8Array.from(atob(input.slice(7).trim()),c=>c.charCodeAt(0)))}catch{throw new Error('That is not valid Base64.')}}else r='Encoded Base64:\n'+btoa(Array.from(new TextEncoder().encode(input),b=>String.fromCharCode(b)).join(''))}
+ else if(activeTool==='password'){if(!input)throw new Error('Enter sample text first.');r=passwordEstimate(input)}
+ $('toolOutput').textContent=r}catch(err){$('toolOutput').textContent='Error: '+(err.message||'Could not process this input.')}});
+$('copyOutput').addEventListener('click',async()=>{const v=$('toolOutput').textContent;if(!v){showToast('There is no result to copy.');return}try{await navigator.clipboard.writeText(v);showToast('Copied.')}catch{showToast('Clipboard access is unavailable in this browser.')}});
+$('clearTool').addEventListener('click',()=>{$('toolInput').value='';$('fileInput').value='';$('toolOutput').textContent=''});
+
+// ---------- bot check: real code is blocked, random typing gets in ----------
+function looksLikeCode(s){if(/```/.test(s))return true;
+ if(/\b(import|def|class|function|const|let|var|return|elif|include|printf|console|println|require|subprocess|exec|eval|socket|sudo|chmod|powershell|script)\b/i.test(s))return true;
+ if(/\w+\([^)]*\)/.test(s))return true;if(/=>|==|::|->|\$\(|#!\/|<\/?\w+>/.test(s))return true;
+ if(((s.match(/[{}();=<>\[\]\\|&$]/g))||[]).length>=5)return true;if(s.split('\n').length>=3)return true;return false}
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();const v=$('gateIn').value.trim();if(!v)return;
+ if(looksLikeCode(v)){$('gateErr').textContent='That looks like real code. Bots are not allowed in. Try again.';$('gateIn').value='';return}
+ sset('cw_gate','1');$('gate').hidden=true});
+
+// ---------- boot ----------
+(async()=>{
+ try{const r=await fetch('config.json',{cache:'no-store',credentials:'omit'});if(!r.ok)throw new Error('config.json not found');const c=await r.json();const u=String(c.dbUrl||'').trim();if(u){if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))throw new Error('dbUrl is not a valid Firebase URL');DB=u.replace(/\/$/,'')}else cfgNote='dbUrl is empty'}catch(e){cfgNote=e.message||'config error'}
+ $('statusText').textContent=DB?'LIVE · SHARED':'LOCAL MODE · '+(cfgNote||'READY');$('chatMode').textContent=DB?'LIVE':'LOCAL';$('clearChat').hidden=!!DB;
+ $('newsNote').textContent=DB?'Reports and chat are shared with everyone who opens this site. The pass is checked in your browser, so treat it as a soft lock.':'Local mode: reports and chat are stored in this browser only. To share them with everyone for free, add a free Firebase Realtime Database URL (put it in config.json).';
+ $('chatAbout').textContent=DB?'Anyone can chat anonymously. Messages are public and recent ones are kept. Text only, emoji are removed. Do not post personal information.':'Messages are saved only in this browser. Add a free database URL to make this a live room. Text only, emoji are removed. Do not post personal information.';
+ try{let d=localStorage.getItem(KEYS.dev);if(!d||!/^[0-9a-f]{32}$/.test(d)){d=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(KEYS.dev,d)}ownerId=(await sha(d)).slice(0,24)}catch{ownerId=(await sha(rid())).slice(0,24)}
+ const s=read(KEYS.sess,'');if(typeof s==='string'&&s.length>=3&&s.length<=24)me=s;
+ renderWho();selectTool('hash');
+ if(sget('cw_gate')!=='1'){$('gate').hidden=false;$('gateIn').focus()}
+ await refreshPosts();await refreshChat();
+ if(DB){setInterval(()=>{if(!document.hidden)refreshPosts()},20000);setInterval(()=>{if(!document.hidden&&!$('chatView').hidden)refreshChat()},3000)}
+})();
+})();
+</script>
+</body>
+</html>
