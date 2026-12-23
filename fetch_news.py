@@ -16,6 +16,7 @@ MAX_NEW = 12        # most stories added per run
 MAX_AGE_DAYS = 5    # ignore older stories
 KEEP = 40           # keep this many bot stories, delete older ones
 IMG_MAX = 60000     # biggest picture to store (characters of base64)
+DETAIL_CHARS = 800  # length of the longer summary used on the story page
 EXCERPT = 220       # characters of the feed's own summary to show (0 = headline and link only)
 
 TAG_RULES = [
@@ -278,6 +279,20 @@ def get_picture(text, tag, post_key):
         print("emblem failed:", e)
         return None, ""
 
+def tidy(s):
+    s = re.sub(r"\s*The post .{0,200}? appeared first on .{0,120}$", "", s)
+    s = re.sub(r"\s*\[(?:…|\.\.\.)\]", "", s)
+    return s.strip()
+
+def excerpt(s, limit):
+    if len(s) <= limit:
+        return s
+    cut = s[:limit]
+    m = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    if m > limit * 0.5:
+        return cut[:m + 1]
+    return cut.rsplit(" ", 1)[0] + "…"
+
 def clean(s):
     s = html.unescape(re.sub(r"<[^>]+>", " ", s or ""))
     s = re.sub(r"[\x00-\x1f\x7f]", " ", s)
@@ -362,15 +377,15 @@ def main():
             if h in seen or ts < cutoff:
                 continue
             seen.add(h)
-            desc = clean(d.get("desc"))
-            if EXCERPT and desc:
-                desc = (desc[:EXCERPT].rsplit(" ", 1)[0] + "…") if len(desc) > EXCERPT else desc
-            else:
-                desc = ""
+            base = tidy(clean(d.get("desc")))
+            full = tidy(clean(d.get("enc")))
+            text = max([base, full], key=len)
+            detail = excerpt(text, DETAIL_CHARS)
+            desc = excerpt(base or text, EXCERPT) if EXCERPT else ""
             body = (desc + "\n\n" if desc else "") + "Source: " + src
             key = "bot-" + b36(ts) + "-" + h
             found.append((ts, key, {"id": key, "title": title, "body": body,
-                "tag": guess_tag(title + " " + desc), "source": link, "img": "",
+                "tag": guess_tag(title + " " + detail), "source": link, "detail": detail, "img": "",
                 "by": "bot", "owner": "bot", "createdAt": ts, "edited": False}, d, link))
     found.sort(reverse=True)
     failed = 0
