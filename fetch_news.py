@@ -6,11 +6,15 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from PIL import Image
 
+KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+# (name shown on the site, address, most stories to take per run)
 FEEDS = [
-    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/"),
-    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
-    ("Krebs on Security", "https://krebsonsecurity.com/feed/"),
-    ("SecurityWeek", "https://www.securityweek.com/feed/"),
+    ("CISA / NVD", KEV_URL, 6),                                            # official list of flaws attackers are using
+    ("CISA Advisories", "https://www.cisa.gov/cybersecurity-advisories/all.xml", 4),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/", 15),
+    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews", 15),
+    ("Krebs on Security", "https://krebsonsecurity.com/feed/", 15),
+    ("SecurityWeek", "https://www.securityweek.com/feed/", 15),
 ]
 MAX_NEW = 12        # most stories added per run
 MAX_AGE_DAYS = 5    # ignore older stories
@@ -279,6 +283,33 @@ def get_picture(text, tag, post_key):
         print("emblem failed:", e)
         return None, ""
 
+def kev_items(raw):
+    """Turns CISA's Known Exploited Vulnerabilities catalog (official US government data) into stories."""
+    vulns = sorted(json.loads(raw).get("vulnerabilities", []), key=lambda v: v.get("dateAdded", ""), reverse=True)[:15]
+    out = []
+    for v in vulns:
+        cve, vendor, prod = v.get("cveID", ""), v.get("vendorProject", ""), v.get("product", "")
+        added = v.get("dateAdded", "")
+        if not cve or not added:
+            continue
+        short = (v.get("shortDescription") or "").strip()
+        parts = [short]
+        parts.append("CISA added " + cve + " to its Known Exploited Vulnerabilities catalog on " + added +
+                     ", which means attackers have been seen using it in real attacks.")
+        if v.get("requiredAction"):
+            parts.append("Recommended action: " + v["requiredAction"].strip().rstrip(".") + ".")
+        if v.get("dueDate"):
+            parts.append("US federal agencies were told to fix it by " + v["dueDate"] + ".")
+        rw = v.get("knownRansomwareCampaignUse")
+        if rw == "Known":
+            parts.append("It is known to have been used in ransomware campaigns.")
+        elif rw == "Unknown":
+            parts.append("Use in ransomware campaigns is not currently known.")
+        out.append({"title": ("CISA adds " + (vendor + " " + prod).strip() + " flaw " + cve + " to its exploited-vulnerabilities list")[:140],
+                    "link": "https://nvd.nist.gov/vuln/detail/" + cve, "date": added + "T00:00:00+00:00",
+                    "desc": short, "enc": " ".join(p for p in parts if p)})
+    return out
+
 def tidy(s):
     s = re.sub(r"\s*The post .{0,200}? appeared first on .{0,120}$", "", s)
     s = re.sub(r"\s*\[(?:…|\.\.\.)\]", "", s)
@@ -362,12 +393,12 @@ def main():
     seen = {k.rsplit("-", 1)[-1] for k in existing if k.startswith("bot-")}
     cutoff = int((time.time() - MAX_AGE_DAYS * 86400) * 1000)
     found = []
-    for src, url in FEEDS:
+    for src, url, limit in FEEDS:
         try:
-            items = parse(http(url))
+            items = kev_items(http(url)) if url == KEV_URL else parse(http(url))
         except Exception as e:
             print("skipped", src, "-", e); continue
-        for d in items[:15]:
+        for d in items[:limit]:
             link = (d.get("link") or "").strip()
             title = clean(d.get("title"))[:140]
             if not link.startswith("https://") or not title:
